@@ -1,0 +1,27 @@
+{
+  "invoice_id": "INV-2026-1184",
+  "supplier": "Beanworks Supply Co.",
+  "supplier_email": "billing@beanworks-supply.example.com",
+  "date": "2026-12-19",
+  "line_items": [
+    {
+      "sku": "OAT-1L",
+      "name": "Barista Oat Milk (1L)",
+      "qty": 120,
+      "billed_unit_price": 4.8,
+      "contract_unit_price": 3.9,
+      "overcharge_total": 108
+    },
+    {
+      "sku": "ESP-5LB",
+      "name": "House Espresso Blend (5 lb)",
+      "qty": 10,
+      "billed_unit_price": 42,
+      "contract_unit_price": 42,
+      "overcharge_total": 0
+    }
+  ],
+  "total_billed": 996,
+  "expected_total": 888,
+  "discrepancy": 108
+}

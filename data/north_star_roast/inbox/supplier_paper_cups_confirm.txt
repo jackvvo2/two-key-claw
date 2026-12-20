@@ -1,0 +1,11 @@
+From: dispatch@clearcup-packaging.example.com
+To: manager@northstarroast.example.com
+Date: Fri, 18 Dec 2026 16:20:00 -0500
+Subject: Delivery Confirmed — 12oz Compostable Cups (Order #CC-4410)
+
+Hello North Star Roast,
+
+Your order of 4 cases of 12oz compostable hot cups and lids was delivered at 14:15 and signed at the back counter. No action required.
+
+ClearCup Packaging Dispatch
+Phone: 555-0161

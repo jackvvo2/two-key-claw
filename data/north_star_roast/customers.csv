@@ -1,0 +1,21 @@
+customer_id,name,email,phone,loyalty_tier
+CUST-001,Avery P.,avery.p@example.com,555-0101,Gold
+CUST-002,Blair M.,blair.m@example.com,555-0102,Silver
+CUST-003,Cameron D.,cameron.d@example.com,555-0103,Gold
+CUST-004,Dakota S.,dakota.s@example.com,555-0104,Bronze
+CUST-005,Ellis K.,ellis.k@example.com,555-0105,Silver
+CUST-006,Finley R.,finley.r@example.com,555-0106,Gold
+CUST-007,Gray H.,gray.h@example.com,555-0107,Bronze
+CUST-008,Harper N.,harper.n@example.com,555-0108,Silver
+CUST-009,Indigo W.,indigo.w@example.com,555-0109,Gold
+CUST-010,Jamie R.,jamie.r@example.com,555-0110,Silver
+CUST-011,Kendall B.,kendall.b@example.com,555-0111,Bronze
+CUST-012,Logan V.,logan.v@example.com,555-0112,Gold
+CUST-013,Morgan T.,morgan.t@example.com,555-0113,Gold
+CUST-014,Noel C.,noel.c@example.com,555-0114,Silver
+CUST-015,Oakley J.,oakley.j@example.com,555-0115,Bronze
+CUST-016,Parker F.,parker.f@example.com,555-0116,Silver
+CUST-017,Quinn G.,quinn.g@example.com,555-0117,Gold
+CUST-018,Riley Z.,riley.z@example.com,555-0118,Bronze
+CUST-019,Sawyer E.,sawyer.e@example.com,555-0119,Silver
+CUST-020,Taylor Q.,taylor.q@example.com,555-0120,Gold

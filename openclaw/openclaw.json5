@@ -1,0 +1,42 @@
+{
+  // Two-Key Claw — 3-Agent OpenClaw Config (Gemini API + NVIDIA OpenShell Plugin)
+  // Note: @openclaw/openshell-sandbox accepts a single plugin-level policy file.
+  // We keep autoProviders: false (no credential-widened egress) and route per-role tool
+  // execution through the host-side broker CLI (openclaw/tools/tkc) into the 3 isolated
+  // OpenShell sandboxes: tkc-reader, tkc-drafter, and tkc-executor.
+  agents: {
+    defaults: {
+      model: { primary: "google/gemini-2.5-flash" },
+      sandbox: {
+        mode: "all",
+        backend: "openshell",
+        scope: "agent",
+        workspaceAccess: "rw",
+      },
+    },
+    entries: {
+      reader: {
+        workspace: "~/.openclaw/workspace-reader",
+      },
+      drafter: {
+        workspace: "~/.openclaw/workspace-drafter",
+      },
+      executor: {
+        workspace: "~/.openclaw/workspace-executor",
+      },
+    },
+  },
+  plugins: {
+    entries: {
+      openshell: {
+        enabled: true,
+        config: {
+          from: "openclaw",
+          mode: "remote",
+          policy: "/opt/two-key-claw/policies/reader.yaml",
+          autoProviders: false,
+        },
+      },
+    },
+  },
+}

@@ -1,0 +1,17 @@
+From: billing@beanworks-supply.example.com
+To: manager@northstarroast.example.com
+Date: Sat, 19 Dec 2026 07:45:00 -0500
+Subject: Invoice #INV-2026-1184 — Weekly Barista Oat Milk & Beans
+
+Hello North Star Roast,
+
+Attached is Invoice #INV-2026-1184 for your Friday delivery:
+- Barista Oat Milk (1L carton): 120 units @ $4.80/unit = $576.00
+- House Espresso Blend (5 lb bag): 10 units @ $42.00/unit = $420.00
+Total Due: $996.00 (Net 15)
+
+Note: Our 2026 contract rate sheet on file for Barista Oat Milk is $3.90/unit (expected $468.00; $108.00 overcharge).
+
+Best,
+Beanworks Supply Co. Billing
+Phone: 555-0142

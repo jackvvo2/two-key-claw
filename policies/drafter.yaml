@@ -1,0 +1,20 @@
+version: 1
+filesystem_policy:
+  include_workdir: false
+  read_only:
+    - /usr
+    - /lib
+    - /lib64
+    - /bin
+    - /etc
+    - /proc
+    - /dev/urandom
+    - /sys/fs/cgroup
+    - /sandbox/state
+  read_write:
+    - /tmp
+    - /dev/null
+    - /sandbox/drafts
+landlock:
+  compatibility: hard_requirement
+network_policies: {}

@@ -1,0 +1,38 @@
+version: 1
+filesystem_policy:
+  include_workdir: false
+  read_only:
+    - /usr
+    - /lib
+    - /lib64
+    - /bin
+    - /etc
+    - /proc
+    - /dev/urandom
+    - /sys/fs/cgroup
+    - /sandbox/drafts
+    - /sandbox/state
+  read_write:
+    - /tmp
+    - /dev/null
+landlock:
+  compatibility: hard_requirement
+network_policies:
+  mock_backoffice_approved:
+    endpoints:
+      - host: host.openshell.internal
+        port: 8787
+        protocol: rest
+        enforcement: enforce
+        rules:
+          - allow:
+              method: POST
+              path: /api/reply
+          - allow:
+              method: POST
+              path: /api/order
+          - allow:
+              method: POST
+              path: /api/dispute
+    binaries:
+      - path: /usr/bin/curl

@@ -1,0 +1,11 @@
+From: service@steamline-tech.example.com
+To: manager@northstarroast.example.com
+Date: Fri, 18 Dec 2026 11:05:00 -0500
+Subject: Reminder: Q1 Group-Head Gasket Inspection
+
+Hi North Star Roast,
+
+Just a friendly reminder that your quarterly espresso machine gasket and water-filter check is scheduled for Tuesday, Jan 6 at 07:00 before morning rush. Reply only if you need to reschedule.
+
+Steamline Tech Support
+Phone: 555-0173

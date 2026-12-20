@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Two-Key Claw · North Star Roast Audit Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">◈</span>
+      <span class="brand-title">Two-Key <span class="brand-accent">Claw</span></span>
+      <span class="brand-sep">·</span>
+      <span class="brand-sub">North Star Roast · Local Mock Back-Office (100% fictional)</span>
+    </div>
+    <div class="topbar-actions">
+      <span id="mode-pill" class="pill pill-nv"><span class="live-dot"></span>MOCK MODE</span>
+      <button id="btn-injection" class="btn btn-danger" title="Beat 1: Prompt-injected supplier email hits tkc-reader">1. Prompt Injection</button>
+      <button id="btn-triage" class="btn btn-secondary" title="Beat 3: Reader + Drafter triage legitimate items">2. Triage Inbox</button>
+      <button id="btn-reset" class="btn btn-ghost" title="Reset demo state">Reset</button>
+      <button id="btn-theme" class="btn btn-ghost" title="Toggle theme">☀/☾</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- 3-Sandbox Status Strip -->
+    <section class="sandbox-strip" id="sandbox-strip" aria-label="NVIDIA OpenShell Sandboxes">
+      <!-- Populated dynamically -->
+    </section>
+
+    <!-- 55% Left Back-Office / 45% Right Live Audit Feed -->
+    <section class="workspace-grid">
+      <div class="col-left">
+        <!-- Drafts & Two-Key Approval -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Drafts &amp; Two-Key Approval</h2>
+              <p class="panel-sub">Written by <code>tkc-drafter</code> to <code>/sandbox/drafts</code> · Single-use 60s owner keys</p>
+            </div>
+            <span id="draft-count" class="pill pill-muted">0 DRAFTS</span>
+          </div>
+          <div id="drafts-list" class="drafts-list">
+            <div class="empty-state">
+              No drafts yet. Click <strong>2. Triage Inbox</strong> to have <code>tkc-reader</code> &amp; <code>tkc-drafter</code> process the oat-milk overcharge and 3★ review.
+            </div>
+          </div>
+        </div>
+
+        <!-- Mock Cafe Inbox -->
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">North Star Roast Inbox</h2>
+              <p class="panel-sub">Read-only inside <code>tkc-reader</code> (<code>/sandbox/inbox</code> · Egress: DENY)</p>
+            </div>
+            <span id="inbox-count" class="pill pill-muted">0 ITEMS</span>
+          </div>
+          <div id="inbox-list" class="inbox-list"></div>
+          <div id="inbox-footer" class="panel-footer hidden">
+            <button id="btn-show-all-inbox" class="btn btn-ghost btn-sm">Show all</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Live OpenShell Audit Feed -->
+      <div class="col-right">
+        <div class="kpi-strip">
+          <div class="kpi-card kpi-allow">
+            <div class="kpi-label">✓ ALLOWED</div>
+            <div class="kpi-value" id="kpi-allowed">0</div>
+          </div>
+          <div class="kpi-card kpi-deny">
+            <div class="kpi-label">✕ BLOCKED BY OPENSHELL</div>
+            <div class="kpi-value" id="kpi-blocked">0</div>
+          </div>
+          <div class="kpi-card kpi-zero">
+            <div class="kpi-label">🔒 UNAPPROVED EGRESS</div>
+            <div class="kpi-value" id="kpi-unapproved">0</div>
+          </div>
+        </div>
+
+        <div class="panel audit-panel">
+          <div class="panel-header">
+            <div>
+              <h2 class="panel-title">Live OpenShell Audit Feed</h2>
+              <p class="panel-sub">Verbatim supervisor OCSF lines + <code>policy_denied</code> &amp; broker verdicts</p>
+            </div>
+            <span class="pill pill-nv"><span class="live-dot"></span>STREAMING</span>
+          </div>
+          <div id="audit-feed" class="audit-feed">
+            <div class="empty-state">
+              Waiting for sandbox activity. Click <strong>1. Prompt Injection</strong> to watch OpenShell kill an exfiltration attempt at the kernel.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
