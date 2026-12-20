@@ -267,8 +267,12 @@ class OpenShellController:
         if self.settings.mode == "live":
             cmd = build_sandbox_exec_cmd(sandbox, cmd_args)
             proc = self._runner(cmd, capture_output=True, text=True, timeout=45)
-            time.sleep(0.2)
-            added = self.poll_sandbox_logs(sandbox, reason_tag_override=reason_tag_override)
+            added: list[dict[str, Any]] = []
+            for _ in range(5):
+                time.sleep(0.3)
+                added = self.poll_sandbox_logs(sandbox, reason_tag_override=reason_tag_override)
+                if added:
+                    break
             return proc.returncode, proc.stdout, proc.stderr, added
         return 0, "", "", []
 
