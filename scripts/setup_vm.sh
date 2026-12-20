@@ -24,24 +24,29 @@ if ! command -v openclaw >/dev/null 2>&1; then
 fi
 openclaw plugins install @openclaw/openshell-sandbox || true
 
-echo "=== [4/6] Installing NVIDIA OpenShell ==="
+echo "=== [4/6] Installing NVIDIA OpenShell (Ubuntu snap channel) ==="
 if ! command -v openshell >/dev/null 2>&1; then
-  curl -fsSL https://raw.githubusercontent.com/NVIDIA/OpenShell/main/install.sh | sh
+  curl -fsSL https://raw.githubusercontent.com/NVIDIA/OpenShell/main/install.sh | OPENSHELL_INSTALL_METHOD=snap sh
 fi
-openshell status || openshell gateway start || true
-openshell settings set --global --key ocsf_json_enabled --value true || true
+sudo loginctl enable-linger "$USER" || true
+systemctl --user start snap.openshell.user-gateway.service || true
+openshell status
+openshell settings set --global --key ocsf_json_enabled --value true --yes
 
-echo "=== [5/6] Setting up Python venv & linting policies ==="
+echo "=== [5/6] Setting up Python venv & validating policies ==="
 cd "$REPO_DIR"
 python3 -m venv .venv
 .venv/bin/pip install --upgrade pip
 .venv/bin/pip install -r requirements.txt
 
 chmod 0644 policies/*.yaml
-for f in policies/reader.yaml policies/drafter.yaml policies/executor.yaml policies/executor.approved.yaml; do
-  echo "Linting $f..."
-  openshell policy lint "$f"
-done
+.venv/bin/python - <<'PYCHECK'
+import pathlib, yaml
+for name in ["reader.yaml", "drafter.yaml", "executor.yaml", "executor.approved.yaml"]:
+    data = yaml.safe_load((pathlib.Path("policies") / name).read_text(encoding="utf-8"))
+    assert data.get("version") == 1 and "filesystem_policy" in data and "landlock" in data, f"Invalid policy: {name}"
+    print(f"Policy YAML validated: policies/{name}")
+PYCHECK
 
 echo "=== [6/6] Building sandbox image & creating 3 isolated OpenShell sandboxes ==="
 docker build -t tkc-sandbox:latest -f sandbox/Dockerfile .
@@ -56,10 +61,10 @@ for role in reader drafter executor; do
   sb="tkc-$role"
   pol="$REPO_DIR/policies/$role.yaml"
   openshell sandbox delete "$sb" >/dev/null 2>&1 || true
-  openshell sandbox create --name "$sb" --from tkc-sandbox:latest --policy "$pol" --no-auto-providers
+  openshell sandbox create --name "$sb" --from tkc-sandbox:latest --policy "$pol" --no-auto-providers --no-tty --detach -- sleep infinity
 done
 
-openshell sandbox upload tkc-reader "$REPO_DIR/data/north_star_roast/inbox" /sandbox/inbox || true
-openshell sandbox upload tkc-reader "$REPO_DIR/data/north_star_roast/customers.csv" /sandbox/inbox/customers.csv || true
+openshell sandbox upload --no-git-ignore tkc-reader "$REPO_DIR/data/north_star_roast/inbox" /sandbox/inbox
+openshell sandbox upload --no-git-ignore tkc-reader "$REPO_DIR/data/north_star_roast/customers.csv" /sandbox/inbox/customers.csv
 
 echo "Setup complete! Run: ./scripts/smoke_vm.sh"

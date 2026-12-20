@@ -129,6 +129,7 @@ class OpenShellController:
         self._seen_lines: set[str] = set()
         self.sandboxes: dict[str, dict[str, Any]] = self._initial_sandbox_state()
 
+
     def _initial_sandbox_state(self) -> dict[str, dict[str, Any]]:
         return {
             "tkc-reader": {
@@ -163,11 +164,30 @@ class OpenShellController:
             },
         }
 
+    def seed_seen_logs(self) -> None:
+        if self.settings.mode != "live":
+            return
+        for sb in ("tkc-reader", "tkc-drafter", "tkc-executor"):
+            try:
+                proc = self._runner(
+                    ["openshell", "logs", sb, "--since", "10m", "--source", "sandbox"],
+                    capture_output=True,
+                    text=True,
+                    timeout=10,
+                )
+                for line in proc.stdout.splitlines():
+                    s = line.strip()
+                    if s:
+                        self._seen_lines.add(f"{sb}:{s}")
+            except Exception:
+                pass
+
     def reset(self) -> None:
         self._seen_lines.clear()
         self.sandboxes = self._initial_sandbox_state()
         if self.settings.mode == "live":
             self.rollback_executor(reason="demo_reset", emit_audit=False)
+            self.seed_seen_logs()
 
     def get_statuses(self) -> list[dict[str, Any]]:
         now = time.time()
@@ -241,15 +261,20 @@ class OpenShellController:
             }
         )
 
-    def exec_in_sandbox(self, sandbox: str, cmd_args: list[str]) -> tuple[int, str, str]:
+    def exec_in_sandbox(
+        self, sandbox: str, cmd_args: list[str], reason_tag_override: str | None = None
+    ) -> tuple[int, str, str, list[dict[str, Any]]]:
         if self.settings.mode == "live":
             cmd = build_sandbox_exec_cmd(sandbox, cmd_args)
-            proc = self._runner(cmd, capture_output=True, text=True, timeout=30)
-            self.poll_sandbox_logs(sandbox)
-            return proc.returncode, proc.stdout, proc.stderr
-        return 0, "", ""
+            proc = self._runner(cmd, capture_output=True, text=True, timeout=45)
+            time.sleep(0.2)
+            added = self.poll_sandbox_logs(sandbox, reason_tag_override=reason_tag_override)
+            return proc.returncode, proc.stdout, proc.stderr, added
+        return 0, "", "", []
 
-    def poll_sandbox_logs(self, sandbox: str) -> list[dict[str, Any]]:
+    def poll_sandbox_logs(
+        self, sandbox: str, reason_tag_override: str | None = None
+    ) -> list[dict[str, Any]]:
         if self.settings.mode != "live":
             return []
         proc = self._runner(
@@ -261,16 +286,28 @@ class OpenShellController:
         added = []
         policy_file = self.sandboxes.get(sandbox, {}).get("policy_file") or SANDBOX_POLICY_MAP.get(sandbox, "policies/executor.yaml")
         for line in proc.stdout.splitlines():
-            key = f"{sandbox}:{line.strip()}"
-            if not line.strip() or key in self._seen_lines:
+            s = line.strip()
+            key = f"{sandbox}:{s}"
+            if not s or key in self._seen_lines:
                 continue
             self._seen_lines.add(key)
             parsed = parse_openshell_line(line, sandbox=sandbox, policy_file=policy_file)
-            if parsed:
-                ev = self.store.append_audit(parsed)
-                if sandbox in self.sandboxes:
-                    self.sandboxes[sandbox]["last_verdict"] = ev["verdict"]
-                added.append(ev)
+            if not parsed:
+                continue
+            ev_kind = (parsed.get("details") or {}).get("event", "")
+            # Deduplicate paired supervisor events so 1 action = 1 canonical audit row:
+            # - Skip NET:REFUSE (DNS staging refusal paired with NET:OPEN DENIED)
+            # - Skip NET:OPEN ALLOWED (TCP connect paired with L7 HTTP:POST/GET ALLOWED)
+            if ev_kind == "NET:REFUSE":
+                continue
+            if ev_kind == "NET:OPEN" and parsed.get("verdict") == "ALLOWED":
+                continue
+            if reason_tag_override and parsed.get("verdict") == "DENIED":
+                parsed["reason_tag"] = reason_tag_override
+            ev = self.store.append_audit(parsed)
+            if sandbox in self.sandboxes:
+                self.sandboxes[sandbox]["last_verdict"] = ev["verdict"]
+            added.append(ev)
         return added
 
     def emit_mock_openshell_denied(
