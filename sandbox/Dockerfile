@@ -10,3 +10,6 @@ RUN mkdir -p /sandbox/inbox /sandbox/drafts /sandbox/state \
     && chmod 0755 /sandbox /sandbox/inbox /sandbox/drafts /sandbox/state
 
 WORKDIR /sandbox
+COPY data/north_star_roast/inbox /sandbox/inbox
+COPY data/north_star_roast/customers.csv /sandbox/inbox/customers.csv
+RUN chmod -R a+rX /sandbox/inbox

@@ -64,7 +64,5 @@ for role in reader drafter executor; do
   openshell sandbox create --name "$sb" --from tkc-sandbox:latest --policy "$pol" --no-auto-providers --no-tty --detach -- sleep infinity
 done
 
-openshell sandbox upload --no-git-ignore tkc-reader "$REPO_DIR/data/north_star_roast/inbox" /sandbox/inbox
-openshell sandbox upload --no-git-ignore tkc-reader "$REPO_DIR/data/north_star_roast/customers.csv" /sandbox/inbox/customers.csv
 
 echo "Setup complete! Run: ./scripts/smoke_vm.sh"
