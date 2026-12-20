@@ -251,11 +251,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if res.draft_id:
             store.update_draft_status(res.draft_id, "SENT")
 
-        # Immediately roll back OpenShell policy to default deny after single use
+        # In mock mode roll back inline; in live mode let the 200 OK flush through the L7 proxy
+        # before hot-reloading default-deny so OpenShell doesn't sever the active response socket.
         cancel_watchdogs()
-        rb_ev = await asyncio.to_thread(openshell.rollback_executor, "single_use_consumed")
-        if rb_ev:
-            broadcaster.publish(rb_ev)
+        if cfg.mode != "live":
+            rb_ev = openshell.rollback_executor(reason="single_use_consumed")
+            if rb_ev:
+                broadcaster.publish(rb_ev)
 
         return JSONResponse(
             status_code=200,
@@ -482,6 +484,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             )
             for e in added:
                 broadcaster.publish(e)
+            cancel_watchdogs()
+            rb_ev = await asyncio.to_thread(openshell.rollback_executor, "single_use_consumed")
+            if rb_ev:
+                broadcaster.publish(rb_ev)
             return {
                 "status": "sent" if "HTTP_STATUS:200" in out else "executed",
                 "http_status": 200 if "HTTP_STATUS:200" in out else None,

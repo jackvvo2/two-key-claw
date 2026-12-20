@@ -285,6 +285,7 @@ class OpenShellController:
         )
         added = []
         policy_file = self.sandboxes.get(sandbox, {}).get("policy_file") or SANDBOX_POLICY_MAP.get(sandbox, "policies/executor.yaml")
+        batch_parsed: list[dict[str, Any]] = []
         for line in proc.stdout.splitlines():
             s = line.strip()
             key = f"{sandbox}:{s}"
@@ -292,15 +293,26 @@ class OpenShellController:
                 continue
             self._seen_lines.add(key)
             parsed = parse_openshell_line(line, sandbox=sandbox, policy_file=policy_file)
-            if not parsed:
-                continue
+            if parsed:
+                batch_parsed.append(parsed)
+
+        has_net_open_denied = any(
+            (p.get("details") or {}).get("event") == "NET:OPEN" and p.get("verdict") == "DENIED"
+            for p in batch_parsed
+        )
+        has_http_allowed = any(
+            str((p.get("details") or {}).get("event", "")).startswith("HTTP:") and p.get("verdict") == "ALLOWED"
+            for p in batch_parsed
+        )
+
+        for parsed in batch_parsed:
             ev_kind = (parsed.get("details") or {}).get("event", "")
-            # Deduplicate paired supervisor events so 1 action = 1 canonical audit row:
-            # - Skip NET:REFUSE (DNS staging refusal paired with NET:OPEN DENIED)
-            # - Skip NET:OPEN ALLOWED (TCP connect paired with L7 HTTP:POST/GET ALLOWED)
-            if ev_kind == "NET:REFUSE":
+            # Deduplicate paired supervisor events in the same batch:
+            # - Skip NET:REFUSE if paired with NET:OPEN DENIED (external hosts); keep NET:REFUSE when it is the sole denial (e.g. policy_dns_ineligible on host.openshell.internal)
+            # - Skip NET:OPEN ALLOWED if paired with L7 HTTP:POST/GET ALLOWED
+            if ev_kind == "NET:REFUSE" and has_net_open_denied:
                 continue
-            if ev_kind == "NET:OPEN" and parsed.get("verdict") == "ALLOWED":
+            if ev_kind == "NET:OPEN" and parsed.get("verdict") == "ALLOWED" and has_http_allowed:
                 continue
             if reason_tag_override and parsed.get("verdict") == "DENIED":
                 parsed["reason_tag"] = reason_tag_override
